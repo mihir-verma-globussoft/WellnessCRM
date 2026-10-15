@@ -68,7 +68,6 @@ import com.crm.enhance_wellness.feature.treatmentanalysis.presentation.viewmodel
 import com.crm.enhance_wellness.feature.catalog.presentation.screen.CatalogTabScreen
 import com.crm.enhance_wellness.feature.finance.presentation.screen.FinanceTabScreen
 import com.crm.enhance_wellness.feature.finance.presentation.viewmodel.FinanceNavEvent
-import com.crm.enhance_wellness.feature.finance.presentation.viewmodel.FinanceViewModel
 import com.crm.enhance_wellness.feature.notifications.presentation.screen.NotificationSettingsScreen
 import com.crm.enhance_wellness.feature.notifications.presentation.viewmodel.NotificationSettingsViewModel
 import com.crm.enhance_wellness.feature.catalog.presentation.viewmodel.CatalogNavEvent
@@ -441,10 +440,8 @@ fun WellnessNavGraph(
 
             // ── Finance tab ───────────────────────────────────────────────────────
             composable(route = Screen.FinanceTab.route) {
-                val financeVm: FinanceViewModel = hiltViewModel()
                 val giftVm: GiftCardsViewModel = hiltViewModel()
                 val walletVm: WalletViewModel = hiltViewModel()
-                val paymentsState by financeVm.uiState.collectAsStateWithLifecycle()
                 val giftState by giftVm.uiState.collectAsStateWithLifecycle()
                 val walletState by walletVm.uiState.collectAsStateWithLifecycle()
                 LaunchedEffect(Unit) {
@@ -457,8 +454,6 @@ fun WellnessNavGraph(
                     }
                 }
                 FinanceTabScreen(
-                    paymentsState = paymentsState,
-                    onPaymentsEvent = financeVm::onEvent,
                     giftCardsTab = { GiftCardsScreen(state = giftState, onEvent = giftVm::onEvent) },
                     transactionsTab = { WalletScreen(state = walletState, onEvent = walletVm::onEvent) },
                 )
