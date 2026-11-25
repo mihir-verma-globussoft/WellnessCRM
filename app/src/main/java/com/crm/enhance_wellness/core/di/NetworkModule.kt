@@ -29,15 +29,15 @@ import javax.inject.Singleton
 object NetworkModule {
 
     /**
-     * SPKI SHA-256 pins for the Google Trust Services chain that issues the API
+     * SPKI SHA-256 pins for the Let's Encrypt (ISRG) chain that issues the API
      * certificate. Mirrors `res/xml/network_security_config.xml` — keep both in sync.
      *
-     * We pin the issuing intermediate and root rather than the leaf: GTS rotates leaf
+     * We pin the issuing intermediate and root rather than the leaf: Let's Encrypt rotates leaf
      * certificates roughly every 90 days, so a leaf pin would break the app on renewal.
      */
     private val CERT_PINS = listOf(
-        "sha256/kIdp6NNEd8wsugYyyIYFsi1ylMCED3hZbSR8ZFsa/A4=", // GTS WE1 intermediate
-        "sha256/mEflZT5enoR1FuXLgYYGqnVEoZvmf9c2bVBpiOjYQ0c=", // GTS Root R4 (backup)
+        "sha256/s/tdAOmUzd8syaTuqfgGvFcn6DzA5Cmb+Vby1ST+U3Y=", // Let's Encrypt YE2 intermediate
+        "sha256/diGVwiVYbubAI3RW4hB9xU8e/CH2GnkuvVFZE8zmgzI=", // ISRG Root X2 (backup)
     )
 
     private const val CACHE_SIZE_BYTES = 5L * 1024 * 1024
