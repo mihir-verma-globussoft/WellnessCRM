@@ -109,7 +109,9 @@ object NetworkModule {
         .addInterceptor(loggingInterceptor)
         .certificatePinner(certificatePinner)
         .cache(cache)
-        .connectTimeout(30, TimeUnit.SECONDS)
+        // Short on purpose: the host sits behind a CDN with several addresses, and OkHttp tries
+        // them one at a time. A dead address then costs seconds instead of the full 30s.
+        .connectTimeout(5, TimeUnit.SECONDS)
         .readTimeout(30, TimeUnit.SECONDS)
         .writeTimeout(30, TimeUnit.SECONDS)
         .build()
