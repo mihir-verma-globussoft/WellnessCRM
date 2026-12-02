@@ -17,7 +17,7 @@ class BackendImageUrlResolverTest {
     @Test
     fun `relative paths resolve against backend origin`() {
         assertEquals(
-            "https://globuscrm.globussoft.com/uploads/image.jpg",
+            "https://globuscrm.com/uploads/image.jpg",
             BackendImageUrlResolver.resolve("/uploads/image.jpg"),
         )
     }
@@ -33,7 +33,7 @@ class BackendImageUrlResolverTest {
     @Test
     fun `actual lists use first valid url`() {
         assertEquals(
-            "https://globuscrm.globussoft.com/uploads/one.jpg",
+            "https://globuscrm.com/uploads/one.jpg",
             BackendImageUrlResolver.resolve(listOf("", "null", "/uploads/one.jpg")),
         )
     }

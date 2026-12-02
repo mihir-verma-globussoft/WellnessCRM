@@ -20,7 +20,7 @@ class GiftCardMapperTest {
             expiresAt = null,
         ).toDomain()
 
-        assertEquals("https://globuscrm.globussoft.com/uploads/gift.jpg", giftCard.imageUrl)
+        assertEquals("https://globuscrm.com/uploads/gift.jpg", giftCard.imageUrl)
     }
 
     @Test

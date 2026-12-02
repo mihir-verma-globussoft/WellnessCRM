@@ -39,6 +39,6 @@ class CatalogMappersTest {
             isActive = true,
         ).toDomain()
 
-        assertEquals("https://globuscrm.globussoft.com/uploads/facial.jpg", service.imageUrl)
+        assertEquals("https://globuscrm.com/uploads/facial.jpg", service.imageUrl)
     }
 }
