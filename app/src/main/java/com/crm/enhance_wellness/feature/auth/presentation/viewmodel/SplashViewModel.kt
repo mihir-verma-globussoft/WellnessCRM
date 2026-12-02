@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.crm.enhance_wellness.BuildConfig
 import com.crm.enhance_wellness.core.storage.DataStoreManager
 import com.crm.enhance_wellness.core.util.Result
+import com.crm.enhance_wellness.feature.auth.domain.model.UserSegment
 import com.crm.enhance_wellness.feature.auth.domain.usecase.CheckAuthStatusUseCase
 import com.crm.enhance_wellness.feature.auth.domain.usecase.GetTenantBrandingUseCase
 import com.crm.enhance_wellness.feature.auth.presentation.state.SplashUiState
@@ -20,6 +21,7 @@ import javax.inject.Inject
 
 sealed class SplashNavEvent {
     object NavigateToDashboard : SplashNavEvent()
+    object NavigateToStaffHome : SplashNavEvent()
     object NavigateToLogin : SplashNavEvent()
 }
 
@@ -55,8 +57,12 @@ class SplashViewModel @Inject constructor(
 
             _uiState.update { it.copy(isLoading = false) }
             _navEvent.send(
-                if (isSignedIn) SplashNavEvent.NavigateToDashboard
-                else SplashNavEvent.NavigateToLogin
+                when {
+                    !isSignedIn -> SplashNavEvent.NavigateToLogin
+                    UserSegment.fromStored(dataStore.getUserSegment()) == UserSegment.STAFF ->
+                        SplashNavEvent.NavigateToStaffHome
+                    else -> SplashNavEvent.NavigateToDashboard
+                }
             )
         }
     }

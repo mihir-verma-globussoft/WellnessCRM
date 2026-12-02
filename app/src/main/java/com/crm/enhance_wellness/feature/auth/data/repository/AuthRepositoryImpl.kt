@@ -16,8 +16,12 @@ import com.crm.enhance_wellness.feature.auth.data.remote.dto.TenantSummaryDto
 import com.crm.enhance_wellness.feature.auth.domain.model.Patient
 import com.crm.enhance_wellness.feature.auth.domain.model.PatientPermissions
 import com.crm.enhance_wellness.feature.auth.domain.model.TenantBranding
+import com.crm.enhance_wellness.feature.auth.domain.model.TenantOption
+import com.crm.enhance_wellness.feature.auth.domain.model.TenantSelectionRequiredException
+import com.crm.enhance_wellness.feature.auth.domain.model.UserSegment
 import com.crm.enhance_wellness.feature.auth.domain.repository.AuthRepository
 import okhttp3.Cache
+import org.json.JSONObject
 import retrofit2.HttpException
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -36,15 +40,27 @@ class AuthRepositoryImpl @Inject constructor(
         return response.body()!!.tenant.toDomain()
     }
 
-    override suspend fun login(email: String, password: String): Patient {
-        val response = api.login(LoginRequestDto(email = email, password = password))
-        if (!response.isSuccessful) throw HttpException(response)
+    override suspend fun login(email: String, password: String, tenantId: Int?): Patient {
+        val response = api.login(LoginRequestDto(email = email, password = password, loginTenantId = tenantId))
+        if (!response.isSuccessful) {
+            if (response.code() == HTTP_CONFLICT) {
+                parseTenantChoices(response.errorBody()?.string())?.let {
+                    throw TenantSelectionRequiredException(it)
+                }
+            }
+            throw HttpException(response)
+        }
         val body = response.body()!!
+        val patient = body.toPatient()
+        // Segment before token: observers treat "token present" as "signed in", and a missing
+        // segment reads as PATIENT, so the other order briefly made a staff session look like
+        // a patient and fired patient-only calls that 403.
+        dataStore.saveUserSegment(patient.segment.name)
         dataStore.saveToken(body.token)
         applyTenantFromAuthResponse(body.tenant)
-        val patient = body.toPatient()
         encryptedPrefs.saveUserInfo(patient.userId, patient.name, patient.email)
-        fetchAndSavePatientId()
+        // Staff accounts have no Patient row, so GET /portal/me would 403 for them.
+        if (patient.segment == UserSegment.PATIENT) fetchAndSavePatientId()
         return patient
     }
 
@@ -71,9 +87,10 @@ class AuthRepositoryImpl @Inject constructor(
         )
         if (!response.isSuccessful) throw HttpException(response)
         val body = response.body()!!
+        val patient = body.toPatient()
+        dataStore.saveUserSegment(UserSegment.PATIENT.name)
         dataStore.saveToken(body.token)
         applyTenantFromAuthResponse(body.tenant)
-        val patient = body.toPatient()
         encryptedPrefs.saveUserInfo(patient.userId, patient.name, patient.email)
         fetchAndSavePatientId()
         return patient
@@ -144,7 +161,27 @@ class AuthRepositoryImpl @Inject constructor(
             ?: true
     }
 
+    /**
+     * The 409 body for an email that exists in several tenants:
+     * `{ "code": "TENANT_SELECTION_REQUIRED", "tenants": [{ "id", "name", "slug" }] }`.
+     * Returns null for any other 409 so it is reported as an ordinary HTTP error.
+     */
+    private fun parseTenantChoices(rawBody: String?): List<TenantOption>? = runCatching {
+        val json = JSONObject(rawBody ?: return null)
+        if (json.optString("code") != "TENANT_SELECTION_REQUIRED") return null
+        val array = json.getJSONArray("tenants")
+        (0 until array.length()).map { i ->
+            val item = array.getJSONObject(i)
+            TenantOption(
+                id = item.getInt("id"),
+                name = item.optString("name").ifBlank { "Organization ${item.getInt("id")}" },
+                slug = item.optString("slug").takeIf { it.isNotBlank() && it != "null" },
+            )
+        }
+    }.getOrNull()?.takeIf { it.isNotEmpty() }
+
     private companion object {
         const val DEFAULT_BRAND_COLOR = "#8A6D23"
+        const val HTTP_CONFLICT = 409
     }
 }

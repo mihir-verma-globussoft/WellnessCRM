@@ -23,6 +23,9 @@ class DataStoreManager @Inject constructor(
         val KEY_CLINIC_LOGO = stringPreferencesKey("tenant_clinic_logo_url")
         val KEY_TENANT_ID = intPreferencesKey("tenant_id")
         val KEY_DARK_THEME = booleanPreferencesKey("dark_theme")
+        // "PATIENT" or "STAFF". Stored as a plain string so core/ does not import a feature
+        // package; feature/auth owns the enum. Absent means PATIENT (pre-staff sessions).
+        val KEY_USER_SEGMENT = stringPreferencesKey("user_segment")
 
         /**
          * Device preferences that survive logout. Mirrors the keys owned by
@@ -45,6 +48,15 @@ class DataStoreManager @Inject constructor(
         dataStore.data.map { it[KEY_JWT] }.firstOrNull()
 
     fun tokenFlow() = dataStore.data.map { it[KEY_JWT] }
+
+    suspend fun saveUserSegment(segment: String) {
+        dataStore.edit { it[KEY_USER_SEGMENT] = segment }
+    }
+
+    suspend fun getUserSegment(): String? =
+        dataStore.data.map { it[KEY_USER_SEGMENT] }.firstOrNull()
+
+    fun userSegmentFlow() = dataStore.data.map { it[KEY_USER_SEGMENT] }
 
     /**
      * Clear session and tenant data on logout, preserving device-level preferences.

@@ -1,7 +1,10 @@
 package com.crm.enhance_wellness.feature.auth.domain.usecase
 
 import com.crm.enhance_wellness.core.util.Result
+import com.crm.enhance_wellness.feature.auth.domain.model.LoginOutcome
 import com.crm.enhance_wellness.feature.auth.domain.model.Patient
+import com.crm.enhance_wellness.feature.auth.domain.model.TenantOption
+import com.crm.enhance_wellness.feature.auth.domain.model.TenantSelectionRequiredException
 import com.crm.enhance_wellness.feature.auth.domain.repository.AuthRepository
 import io.mockk.coEvery
 import io.mockk.mockk
@@ -30,18 +33,18 @@ class LoginUseCaseTest {
 
     @Test
     fun `returns Success with patient on successful login`() = runTest {
-        coEvery { repository.login("priya@example.com", "secret123") } returns fakePatient
+        coEvery { repository.login("priya@example.com", "secret123", null) } returns fakePatient
 
         val result = useCase("priya@example.com", "secret123")
 
         assertTrue(result is Result.Success)
-        assertEquals(fakePatient, (result as Result.Success).data)
+        assertEquals(LoginOutcome.SignedIn(fakePatient), (result as Result.Success).data)
     }
 
     @Test
     fun `returns INVALID_CREDENTIALS on 401`() = runTest {
         val response = Response.error<Patient>(401, "".toResponseBody())
-        coEvery { repository.login(any(), any()) } throws HttpException(response)
+        coEvery { repository.login(any(), any(), any()) } throws HttpException(response)
 
         val result = useCase("priya@example.com", "wrongpassword")
 
@@ -52,7 +55,7 @@ class LoginUseCaseTest {
     @Test
     fun `returns INVALID_INPUT on 400`() = runTest {
         val response = Response.error<Patient>(400, "".toResponseBody())
-        coEvery { repository.login(any(), any()) } throws HttpException(response)
+        coEvery { repository.login(any(), any(), any()) } throws HttpException(response)
 
         val result = useCase("", "")
 
@@ -62,11 +65,31 @@ class LoginUseCaseTest {
 
     @Test
     fun `returns NETWORK_ERROR on IOException`() = runTest {
-        coEvery { repository.login(any(), any()) } throws IOException()
+        coEvery { repository.login(any(), any(), any()) } throws IOException()
 
         val result = useCase("priya@example.com", "secret123")
 
         assertTrue(result is Result.Error)
         assertEquals("NETWORK_ERROR", (result as Result.Error).code)
+    }
+
+    @Test
+    fun `returns TenantSelectionRequired outcome when email exists in several tenants`() = runTest {
+        val options = listOf(TenantOption(1, "Clinic A", "a"), TenantOption(2, "Clinic B", null))
+        coEvery { repository.login(any(), any(), null) } throws TenantSelectionRequiredException(options)
+
+        val result = useCase("priya@example.com", "secret123")
+
+        assertTrue(result is Result.Success)
+        assertEquals(LoginOutcome.TenantSelectionRequired(options), (result as Result.Success).data)
+    }
+
+    @Test
+    fun `forwards the chosen tenant id to the repository`() = runTest {
+        coEvery { repository.login("priya@example.com", "secret123", 2) } returns fakePatient
+
+        val result = useCase("priya@example.com", "secret123", tenantId = 2)
+
+        assertEquals(LoginOutcome.SignedIn(fakePatient), (result as Result.Success).data)
     }
 }

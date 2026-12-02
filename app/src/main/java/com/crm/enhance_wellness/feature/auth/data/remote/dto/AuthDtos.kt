@@ -6,7 +6,8 @@ import com.squareup.moshi.JsonClass
 data class LoginRequestDto(
     val email: String,
     val password: String,
-//    val loginTenantId: Int?,
+    // Only sent after the user picked an organisation; null is omitted from the JSON.
+    val loginTenantId: Int? = null,
 )
 
 @JsonClass(generateAdapter = true)
@@ -15,6 +16,9 @@ data class UserSummaryDto(
     val email: String,
     val name: String,
     val userType: String,
+    // Present on login responses for staff accounts; absent or null for customers.
+    val role: String? = null,
+    val wellnessRole: String? = null,
 )
 
 @JsonClass(generateAdapter = true)

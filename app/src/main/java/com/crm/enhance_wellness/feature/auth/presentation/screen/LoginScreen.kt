@@ -17,6 +17,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -24,6 +25,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -146,5 +148,34 @@ fun LoginScreen(
                 },
             )
         }
+    }
+
+    if (state.tenantOptions.isNotEmpty()) {
+        AlertDialog(
+            onDismissRequest = { onEvent(LoginUiEvent.DismissTenantPicker) },
+            title = { Text("Choose your organisation") },
+            text = {
+                Column {
+                    Text(
+                        text = "This email has an account in more than one organisation.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    state.tenantOptions.forEach { option ->
+                        TextButton(
+                            onClick = { onEvent(LoginUiEvent.TenantSelected(option.id)) },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(option.name)
+                        }
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(onClick = { onEvent(LoginUiEvent.DismissTenantPicker) }) { Text("Cancel") }
+            },
+        )
     }
 }

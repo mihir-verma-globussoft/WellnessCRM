@@ -6,6 +6,7 @@ import com.crm.enhance_wellness.feature.auth.data.remote.dto.TenantBrandingDto
 import com.crm.enhance_wellness.feature.auth.data.remote.dto.TenantSummaryDto
 import com.crm.enhance_wellness.feature.auth.domain.model.Patient
 import com.crm.enhance_wellness.feature.auth.domain.model.TenantBranding
+import com.crm.enhance_wellness.feature.auth.domain.model.UserSegment
 
 fun TenantBrandingDto.toDomain(): TenantBranding = TenantBranding(
     id = id,
@@ -34,6 +35,7 @@ fun LoginResponseDto.toPatient(): Patient = Patient(
     userId = user.id,
     name = user.name,
     email = user.email,
+    segment = UserSegment.fromUserType(user.userType),
 )
 
 fun RegisterResponseDto.toPatient(): Patient = Patient(
