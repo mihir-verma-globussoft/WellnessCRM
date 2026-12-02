@@ -36,4 +36,18 @@ sealed class Screen(val route: String) {
     object CatalogTab : Screen("tab_catalog")
     object FinanceTab : Screen("tab_finance")
     object Waitlist : Screen("waitlist")
+
+    // ── Staff segment (attendance-only experience) ───────────────────────────────
+    object StaffHome : Screen("staff_home")
+    object StaffHistory : Screen("staff_history")
+    // Optional prefill (from a History row): the attendance date and the row's punch times
+    // as epoch millis. Empty strings mean "blank form".
+    object StaffRegularize : Screen("staff_regularize?date={date}&checkIn={checkIn}&checkOut={checkOut}") {
+        fun createRoute(date: String = "", checkInAt: Long? = null, checkOutAt: Long? = null) =
+            "staff_regularize?date=$date&checkIn=${checkInAt ?: ""}&checkOut=${checkOutAt ?: ""}"
+    }
+    // Managers and admins only.
+    object StaffTeam : Screen("staff_team")
+    // Admins only.
+    object StaffApprovals : Screen("staff_approvals")
 }

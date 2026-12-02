@@ -135,6 +135,7 @@ dependencies {
 
     // Socket.IO (real-time notification delivery when app is open)
     implementation(libs.socket.io.client)
+    implementation(libs.play.services.location)
 
     // Razorpay
     implementation(libs.razorpay)

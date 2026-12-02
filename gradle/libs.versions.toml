@@ -16,6 +16,7 @@ room = "2.6.1"
 datastore = "1.1.1"
 securityCrypto = "1.1.0-alpha06"
 socketIo = "2.1.0"
+playServicesLocation = "21.3.0"
 sentry = "7.20.0"
 razorpay = "1.6.40"
 coil = "2.7.0"
@@ -78,6 +79,7 @@ security-crypto = { group = "androidx.security", name = "security-crypto", versi
 
 # Socket.IO
 socket-io-client = { group = "io.socket", name = "socket.io-client", version.ref = "socketIo" }
+play-services-location = { group = "com.google.android.gms", name = "play-services-location", version.ref = "playServicesLocation" }
 
 # Sentry
 sentry-android = { group = "io.sentry", name = "sentry-android", version.ref = "sentry" }

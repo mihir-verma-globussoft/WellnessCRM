@@ -30,6 +30,10 @@ import com.crm.enhance_wellness.feature.profile.data.repository.ProfileRepositor
 import com.crm.enhance_wellness.feature.profile.domain.repository.ProfileRepository
 import com.crm.enhance_wellness.feature.treatmentanalysis.data.repository.TreatmentAnalysisRepositoryImpl
 import com.crm.enhance_wellness.feature.treatmentanalysis.domain.repository.TreatmentAnalysisRepository
+import com.crm.enhance_wellness.feature.staff.data.location.FusedLocationProvider
+import com.crm.enhance_wellness.feature.staff.data.repository.AttendanceRepositoryImpl
+import com.crm.enhance_wellness.feature.staff.domain.repository.AttendanceRepository
+import com.crm.enhance_wellness.feature.staff.domain.repository.LocationProvider
 import com.crm.enhance_wellness.feature.wallet.data.repository.GiftCardRepositoryImpl
 import com.crm.enhance_wellness.feature.wallet.data.repository.WalletRepositoryImpl
 import com.crm.enhance_wellness.feature.wallet.domain.repository.GiftCardRepository
@@ -100,4 +104,10 @@ abstract class RepositoryModule {
     abstract fun bindTreatmentAnalysisRepository(
         impl: TreatmentAnalysisRepositoryImpl,
     ): TreatmentAnalysisRepository
+
+    @Binds @Singleton
+    abstract fun bindAttendanceRepository(impl: AttendanceRepositoryImpl): AttendanceRepository
+
+    @Binds @Singleton
+    abstract fun bindLocationProvider(impl: FusedLocationProvider): LocationProvider
 }

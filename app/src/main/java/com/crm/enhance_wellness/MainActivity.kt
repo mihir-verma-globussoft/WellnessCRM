@@ -49,6 +49,7 @@ class MainActivity : ComponentActivity() {
             val clinicName by mainVm.clinicName.collectAsStateWithLifecycle()
             val unreadCount by mainVm.unreadNotificationCount.collectAsStateWithLifecycle()
             val isAuthenticated by mainVm.isAuthenticated.collectAsStateWithLifecycle()
+            val userSegment by mainVm.userSegment.collectAsStateWithLifecycle()
 
             WellnessTheme(darkTheme = isDarkTheme) {
                 WellnessNavGraph(
@@ -59,6 +60,7 @@ class MainActivity : ComponentActivity() {
                     onToggleDarkTheme = mainVm::toggleDarkTheme,
                     clinicName = clinicName,
                     unreadNotificationCount = unreadCount,
+                    userSegment = userSegment,
                 )
             }
         }

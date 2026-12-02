@@ -13,6 +13,14 @@ import com.crm.enhance_wellness.feature.auth.data.remote.dto.RegisterRequestDto
 import com.crm.enhance_wellness.feature.auth.data.remote.dto.RegisterResponseDto
 import com.crm.enhance_wellness.feature.auth.data.remote.dto.TenantBrandingResponseDto
 import com.crm.enhance_wellness.feature.catalog.data.remote.dto.CatalogServiceCategoryDto
+import com.crm.enhance_wellness.feature.staff.data.remote.dto.AttendanceContextDto
+import com.crm.enhance_wellness.feature.staff.data.remote.dto.AttendanceDto
+import com.crm.enhance_wellness.feature.staff.data.remote.dto.AttendanceSummaryDto
+import com.crm.enhance_wellness.feature.staff.data.remote.dto.PunchRequestDto
+import com.crm.enhance_wellness.feature.staff.data.remote.dto.RegularizationCreateDto
+import com.crm.enhance_wellness.feature.staff.data.remote.dto.ReviewBodyDto
+import com.crm.enhance_wellness.feature.staff.data.remote.dto.ReviewResponseDto
+import com.crm.enhance_wellness.feature.staff.data.remote.dto.RegularizationDto
 import com.crm.enhance_wellness.feature.catalog.data.remote.dto.CatalogServiceDto
 import com.crm.enhance_wellness.feature.catalog.data.remote.dto.ServicePackagesResponseDto
 import com.crm.enhance_wellness.feature.booking.data.remote.dto.AddWaitlistDto
@@ -91,6 +99,46 @@ interface WellnessApiService {
 
     @POST("/api/auth/email-otp/verify")
     suspend fun verifyEmailOtp(@Body body: EmailOtpVerifyRequestDto): Response<EmailOtpVerifyResponseDto>
+
+    // ── Staff attendance — absolute paths (/api/attendance/* not under /api/wellness/) ──
+    @GET("/api/attendance/context")
+    suspend fun getAttendanceContext(): Response<AttendanceContextDto>
+
+    @POST("/api/attendance/clock-in")
+    suspend fun clockIn(@Body body: PunchRequestDto): Response<AttendanceDto>
+
+    @POST("/api/attendance/clock-out")
+    suspend fun clockOut(@Body body: PunchRequestDto): Response<AttendanceDto>
+
+    @GET("/api/attendance/me")
+    suspend fun getMyAttendance(
+        @Query("from") from: String,
+        @Query("to") to: String,
+    ): Response<List<AttendanceDto>>
+
+    @GET("/api/attendance/regularization-requests/me")
+    suspend fun getMyRegularizations(): Response<List<RegularizationDto>>
+
+    @POST("/api/attendance/regularization-requests")
+    suspend fun submitRegularization(
+        @Body body: RegularizationCreateDto,
+    ): Response<RegularizationDto>
+
+    // Manager / admin endpoints — 403 for plain staff.
+    @GET("/api/attendance/summary")
+    suspend fun getAttendanceSummary(
+        @Query("from") from: String,
+        @Query("to") to: String,
+    ): Response<AttendanceSummaryDto>
+
+    @GET("/api/attendance/regularization-requests")
+    suspend fun getReviewRequests(@Query("status") status: String): Response<List<RegularizationDto>>
+
+    @PATCH("/api/attendance/regularization-requests/{id}")
+    suspend fun reviewRegularization(
+        @Path("id") id: Int,
+        @Body body: ReviewBodyDto,
+    ): Response<ReviewResponseDto>
 
     // ── Portal Health (SMS availability check) ───────────────────────────────
     @GET("portal/health")

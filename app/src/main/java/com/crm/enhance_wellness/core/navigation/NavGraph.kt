@@ -4,6 +4,7 @@ import android.content.Intent
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -20,7 +21,10 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.NavType
 import androidx.navigation.navArgument
 import androidx.navigation.navDeepLink
+import com.crm.enhance_wellness.feature.auth.domain.model.UserSegment
 import com.crm.enhance_wellness.feature.auth.presentation.screen.LoginScreen
+import com.crm.enhance_wellness.feature.staff.presentation.navigation.STAFF_ROUTES
+import com.crm.enhance_wellness.feature.staff.presentation.navigation.staffGraph
 import com.crm.enhance_wellness.feature.auth.presentation.screen.RegisterScreen
 import com.crm.enhance_wellness.feature.auth.presentation.screen.SplashScreen
 import com.crm.enhance_wellness.feature.auth.presentation.viewmodel.LoginNavEvent
@@ -113,6 +117,8 @@ fun WellnessNavGraph(
     onToggleDarkTheme: () -> Unit = {},
     clinicName: String = "",
     unreadNotificationCount: Int = 0,
+    // Null while the stored segment is still being read; no segment redirect until known.
+    userSegment: UserSegment? = null,
 ) {
     LaunchedEffect(notificationIntent) {
         val intent = notificationIntent
@@ -123,7 +129,9 @@ fun WellnessNavGraph(
 
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
-    val showChrome = currentRoute != null && currentRoute !in AUTH_ROUTES
+    // Staff screens draw their own top bar and have no bottom nav, so the patient chrome
+    // (bell, call-clinic, tabs) is hidden for them.
+    val showChrome = currentRoute != null && currentRoute !in AUTH_ROUTES && currentRoute !in STAFF_ROUTES
     val canNavigateBack = currentRoute !in TAB_ROOT_ROUTES && navController.previousBackStackEntry != null
 
     LaunchedEffect(isAuthenticated, currentRoute) {
@@ -132,6 +140,25 @@ fun WellnessNavGraph(
                 popUpTo(0) { inclusive = true }
                 launchSingleTop = true
             }
+        }
+    }
+
+    // Keep each segment inside its own screens. A staff session has no Patient row, so a
+    // patient screen would only show 403 errors; a patient has no business on staff routes.
+    LaunchedEffect(isAuthenticated, userSegment, currentRoute) {
+        if (isAuthenticated != true || userSegment == null || currentRoute == null || currentRoute in AUTH_ROUTES) return@LaunchedEffect
+        val onStaffRoute = currentRoute in STAFF_ROUTES
+        when {
+            userSegment == UserSegment.STAFF && !onStaffRoute ->
+                navController.navigate(Screen.StaffHome.route) {
+                    popUpTo(0) { inclusive = true }
+                    launchSingleTop = true
+                }
+            userSegment == UserSegment.PATIENT && onStaffRoute ->
+                navController.navigate(Screen.Dashboard.route) {
+                    popUpTo(0) { inclusive = true }
+                    launchSingleTop = true
+                }
         }
     }
 
@@ -169,7 +196,9 @@ fun WellnessNavGraph(
             startDestination = startDestination,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
+                .padding(innerPadding)
+                // Screens that bring their own Scaffold (staff) must not re-apply these insets.
+                .consumeWindowInsets(innerPadding),
         ) {
             // ── Auth ──────────────────────────────────────────────────────────────
             composable(Screen.Splash.route) {
@@ -179,6 +208,9 @@ fun WellnessNavGraph(
                     vm.navEvent.collect { event ->
                         when (event) {
                             SplashNavEvent.NavigateToDashboard -> navController.navigate(Screen.Dashboard.route) {
+                                popUpTo(Screen.Splash.route) { inclusive = true }
+                            }
+                            SplashNavEvent.NavigateToStaffHome -> navController.navigate(Screen.StaffHome.route) {
                                 popUpTo(Screen.Splash.route) { inclusive = true }
                             }
                             SplashNavEvent.NavigateToLogin -> navController.navigate(Screen.Login.route) {
@@ -197,6 +229,9 @@ fun WellnessNavGraph(
                     vm.navEvent.collect { event ->
                         when (event) {
                             LoginNavEvent.NavigateToDashboard -> navController.navigate(Screen.Dashboard.route) {
+                                popUpTo(Screen.Login.route) { inclusive = true }
+                            }
+                            LoginNavEvent.NavigateToStaffHome -> navController.navigate(Screen.StaffHome.route) {
                                 popUpTo(Screen.Login.route) { inclusive = true }
                             }
                             LoginNavEvent.NavigateToRegister -> navController.navigate(Screen.Register.route)
@@ -221,6 +256,14 @@ fun WellnessNavGraph(
                 }
                 RegisterScreen(state = state, onEvent = vm::onEvent)
             }
+
+            // ── Staff segment (attendance only) ───────────────────────────────────
+            staffGraph(
+                navController = navController,
+                clinicName = clinicName,
+                isDarkTheme = isDarkTheme,
+                onToggleDarkTheme = onToggleDarkTheme,
+            )
 
             // ── Home tab ──────────────────────────────────────────────────────────
             composable(
