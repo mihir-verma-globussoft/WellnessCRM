@@ -34,6 +34,57 @@ This app is a **separate Android repo** consuming the WellnessCRM backend (`/api
 
 ---
 
+## Two user segments
+
+The app serves **patients** and **clinic staff** from one login screen. `userType` from
+`POST /api/auth/login` decides which: `CUSTOMER` is a patient; anything else is staff.
+`UserSegment` (`feature/auth/domain/model`) is stored in DataStore (`user_segment`, written
+*before* the token so observers never see a token without a segment) and drives routing in
+Splash, Login and `WellnessNavGraph`.
+
+| | Patient | Staff |
+|---|---|---|
+| Home | Dashboard + 5 tabs | `StaffHome` + Today / History / Requests tabs |
+| Backend | `/api/wellness/portal/*` | `/api/attendance/*` (absolute paths) |
+| Package | all patient features | `feature/staff` |
+| Push / notification sync | yes | no |
+
+A staff account has no Patient row, so every `portal/*` call returns `403 NO_PATIENT_PROFILE`.
+Nothing patient-facing may run for a staff session (`MainViewModel` gates the notification
+sync on the segment). `WellnessNavGraph` redirects each segment away from the other's routes.
+
+### Staff attendance (`feature/staff`)
+
+Sign in / out, clock in / out, own history, and correction ("regularization") requests.
+Mirrors the web page `/wellness/attendance` (globussoft-crm `frontend/src/pages/wellness/Attendance.jsx`).
+
+- `POST /api/attendance/clock-in|clock-out` — body `{latitude, longitude, accuracy}`, all optional.
+  Backend codes kept in `Result.Error.code`: `ALREADY_CLOCKED_IN`, `ALREADY_CLOCKED_OUT`,
+  `NO_OPEN_CLOCK_IN`, `LOCATION_REQUIRED`, `ACCURACY_TOO_LOW`, `OUTSIDE_RADIUS`.
+- `GET /api/attendance/context` → clinic `attendanceTimezone`, today's `attendanceDate`, and
+  `geofence.enabled`. **All attendance times are shown in the clinic timezone, never the phone's.**
+- Location is requested only when `geofence.enabled`; otherwise it is sent if already granted.
+  Never log coordinates.
+- Regularization times go to the backend as clinic-local `yyyy-MM-ddTHH:mm`, not UTC. The
+  backend only accepts regularization for wellness tenants.
+- No Room cache: attendance must reflect the server (the web app and biometric devices also write it).
+- The login can return `409 TENANT_SELECTION_REQUIRED` when an email exists in several tenants;
+  `LoginUseCase` returns `LoginOutcome.TenantSelectionRequired` and the login screen shows a picker.
+- **Role-gated tabs.** `AttendanceRepositoryImpl.getRole()` decodes the `role` claim of the stored
+  JWT (decode only; the backend re-checks every call). Everyone gets Today / History / Requests;
+  `MANAGER` and `ADMIN` add **Team** (`GET /api/attendance/summary`, per-staff totals, payroll CSV
+  shared through the system share sheet from `cache/payroll/`); `ADMIN` adds **Approvals**
+  (`GET|PATCH /api/attendance/regularization-requests`, a reason is required for both approve and
+  reject; the backend blocks approving your own request).
+- **Today** shows Punch In / Punch Out and a Working Summary (this month / last 30 days / average per
+  day). It loads history and `/context` in parallel: `/context` can be slow, so punches show first and
+  the Punch buttons wait for it. History reaches back 31 days so one call feeds both.
+- **History** has status counts, 7 / 30 / month / custom ranges, source, and an Edit action that opens
+  the Requests form prefilled (route `staff_regularize?date&checkIn&checkOut`, epoch millis).
+- Overnight corrections: the form has a "check-out is the next day" switch (`checkOutDate`).
+- OkHttp `connectTimeout` is 5s on purpose: the host sits behind a CDN with several addresses and
+  OkHttp 4 tries them one by one, so a dead address used to cost the full 30s.
+
 ## Backend Connection
 
 | Environment | Base URL |

@@ -1037,3 +1037,56 @@ Requires portal permission `products.read`. Confirm with backend that this is in
 | 2026-06-04 | Session 7 (part 2): Frontend audit + live staging API test with CUSTOMER JWT (mohitreddy@gimpmail.com, patientId=608). Found ALL previously blocked features now have working endpoints. `GET /appointments/my-memberships` (200) → memberships. `GET /loyalty/{patientId}` (200) → loyalty. `GET /patients/{patientId}/treatment-plans` (200) → treatment plans. `GET /patients/{patientId}/consents` (200) → consent forms. `GET /consents/{id}/pdf` (200) → PDF. `GET /patients/{patientId}/wallet` (200) → dedicated wallet view. Only remaining gap: Android FCM registration (`push.js` is WebPush/VAPID only). CRITICAL: `loyalty/{patientId}` is not ownership-scoped — backend security issue flagged. `patientId` (≠ userId) must be fetched from `portal/me` and cached in `EncryptedPrefsManager`. `AuthRepositoryImpl` updated to call `portal/me` after login. `MembershipDtos.kt`, `HealthDtos.kt`, `WalletDtos.kt` updated with real API shapes. `LoyaltyDtos.kt` created. `WellnessApiService.kt` rewritten with all endpoints. Build ✅. |
 | 2026-06-04 | Session 8: Phases 4–8 fully implemented. Booking (3-step flow: product picker → date+time → reason), MyAppointments (upcoming/past tabs, cancel), VisitHistory (grouped by month, detail sheet), Prescriptions + in-app PDF viewer (Android PdfRenderer), Memberships (per-service progress bars, plan catalog), Wallet (transaction timeline with icons), GiftCards (Razorpay integration), Profile (view/edit name/email/password + DSAR export + logout), NotificationInbox (Flow-backed, unread indicator, deep-link navigation on tap). RepositoryModule wired for 9 repositories. NavGraph fully wired for all 17 screens. Build ✅, tests 32/32 passing. |
 | 2026-06-04 | Session 10: Phase 9 FCM full implementation. WellnessFcmService: onNewToken() stores token locally + attempts backend registration (silently fails — backend blocked); onMessageReceived() parses FCM data payload, persists Notification to Room, shows system notification on correct channel with deep-link PendingIntent. FcmHelper: silent-fail try/catch on both register/deregister. EncryptedPrefsManager: added saveFcmToken/getFcmToken. MainActivity: POST_NOTIFICATIONS runtime permission request (Android 13+) + onNewIntent() wired. NavGraph: notificationIntent param + LaunchedEffect(handleDeepLink). Phase 10: 4 new UseCase test files (health/membership/wallet/profile) — 47 total tests, 0 failures. |
+
+---
+
+## Staff Attendance Segment (started 2026-12-02)
+
+Plan: staff (non-CUSTOMER) logins get an attendance-only UI; `CUSTOMER` keeps the patient app.
+Backend needs no change — `/api/attendance/*` already exists (clock-in, clock-out, me, context, regularization).
+
+### Step 1 — Role routing
+✅ `UserSegment` (PATIENT / STAFF) from login `userType`; stored in DataStore (`user_segment`), saved *before* the token
+✅ Login skips `GET /portal/me` for staff; Splash/Login route to `StaffHome`
+✅ `feature/staff` stub: `StaffHomeScreen` + `StaffHomeViewModel` + `staffGraph` (own top bar, no patient tabs/bell)
+✅ NavGraph guard keeps each segment on its own routes; notification sync gated to patients
+✅ Unit tests: `UserSegmentTest`, `AuthMappersTest`
+✅ Verified on device: staff login → staff home, survives restart, logout → login, no `portal/*` 403s
+
+### Step 2 — Multi-tenant login
+✅ `loginTenantId` on `LoginRequestDto`; `409 TENANT_SELECTION_REQUIRED` parsed into `TenantSelectionRequiredException`
+✅ `LoginUseCase` now returns `Result<LoginOutcome>` (`SignedIn` | `TenantSelectionRequired`); login screen shows an organisation picker and retries
+⬜ Not exercised live: neither test account is in more than one tenant (unit-tested only)
+
+### Step 3 — Attendance data + domain (`feature/staff`)
+✅ DTOs, mappers, `AttendanceRepositoryImpl`, six `/api/attendance/*` calls in `WellnessApiService`
+✅ Use cases: clock in/out, context, history, my regularizations, submit regularization (validates locally, mirrors backend rules)
+✅ `AttendanceRange`, `AttendanceFormat` (clinic-timezone display)
+✅ Tests: use cases, mappers, range, format, three ViewModels
+
+### Step 4 — Clock in / out + geofence
+✅ `FusedLocationProvider` (`play-services-location` 21.3.0), `ACCESS_FINE/COARSE_LOCATION`
+✅ Location asked only when `/context` says geofencing is on; denied state shows banner + Open settings
+✅ Verified on device: clock-in 201, clock-out 200, status/times/worked-duration update, snackbar
+⬜ Geofence rejection (`OUTSIDE_RADIUS` etc.) and the permission prompt not exercised live: the test account has no clinic assigned (`geofence.enabled=false`); unit-tested only
+
+### Step 5 — History + regularization
+✅ History tab (7 days / 30 days / this month) verified live
+✅ Requests tab: list, form with date + time pickers, local validation verified on device
+⬜ A real regularization submit was deliberately not sent from the device (would create a pending request on the live backend)
+
+### Step 6 — Docs
+✅ status.md, CLAUDE.md
+
+✅ Staff segment complete — 2026-12-02 (200 unit tests passing)
+
+### Step 7 — Full parity with the web page `/wellness/attendance` (2026-12-02)
+✅ Today: separate Punch In / Punch Out, status text, Working Summary (month / 30 days / average)
+✅ History: status counts, custom date range, source, coloured status badges, per-row Edit that prefills the correction form, header Request correction
+✅ Correction form: overnight (next-day check-out) switch; prefill converts punch times to clinic time
+✅ Team tab (MANAGER/ADMIN): period totals, per-staff table, date range, Payroll CSV via share sheet
+✅ Approvals tab (ADMIN): pending / all filter, approve / reject with required reason
+✅ Role read from the JWT `role` claim; tabs appear by role
+✅ Performance: connect timeout 30s -> 5s (one Cloudflare address is unreachable from this network); history + context requested in parallel
+✅ Verified on device (plain staff account): Today, History, Edit prefill. 252 unit tests passing
+⬜ Not exercised live: Team and Approvals tabs and CSV share (the test account is plain staff; unit-tested only); approving or rejecting a request would change live data
