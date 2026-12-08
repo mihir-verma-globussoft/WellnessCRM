@@ -68,8 +68,8 @@ Mirrors the web page `/wellness/attendance` (globussoft-crm `frontend/src/pages/
 - Regularization times go to the backend as clinic-local `yyyy-MM-ddTHH:mm`, not UTC. The
   backend only accepts regularization for wellness tenants.
 - No Room cache: attendance must reflect the server (the web app and biometric devices also write it).
-- The login can return `409 TENANT_SELECTION_REQUIRED` when an email exists in several tenants;
-  `LoginUseCase` returns `LoginOutcome.TenantSelectionRequired` and the login screen shows a picker.
+- **Single tenant.** The app serves one clinic, so there is no organisation picker. `LoginUseCase`
+  returns `Result<Patient>`; a stray `409` is reported as a generic `HTTP_409` error.
 - **Role-gated tabs.** `AttendanceRepositoryImpl.getRole()` decodes the `role` claim of the stored
   JWT (decode only; the backend re-checks every call). Everyone gets Today / History / Requests;
   `MANAGER` and `ADMIN` add **Team** (`GET /api/attendance/summary`, per-staff totals, payroll CSV

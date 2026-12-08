@@ -1,8 +1,7 @@
 package com.crm.enhance_wellness.feature.auth.domain.usecase
 
 import com.crm.enhance_wellness.core.util.Result
-import com.crm.enhance_wellness.feature.auth.domain.model.LoginOutcome
-import com.crm.enhance_wellness.feature.auth.domain.model.TenantSelectionRequiredException
+import com.crm.enhance_wellness.feature.auth.domain.model.Patient
 import com.crm.enhance_wellness.feature.auth.domain.repository.AuthRepository
 import org.json.JSONObject
 import retrofit2.HttpException
@@ -12,14 +11,8 @@ import javax.inject.Inject
 class LoginUseCase @Inject constructor(
     private val repository: AuthRepository,
 ) {
-    suspend operator fun invoke(
-        email: String,
-        password: String,
-        tenantId: Int? = null,
-    ): Result<LoginOutcome> = try {
-        Result.Success(LoginOutcome.SignedIn(repository.login(email, password, tenantId)))
-    } catch (e: TenantSelectionRequiredException) {
-        Result.Success(LoginOutcome.TenantSelectionRequired(e.tenants))
+    suspend operator fun invoke(email: String, password: String): Result<Patient> = try {
+        Result.Success(repository.login(email, password))
     } catch (e: HttpException) {
         val rawBody = runCatching { e.response()?.errorBody()?.string() }.getOrNull() ?: ""
         val backendMessage = runCatching { JSONObject(rawBody).getString("error") }.getOrNull()

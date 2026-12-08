@@ -271,6 +271,7 @@ fun WellnessNavGraph(
                 deepLinks = listOf(navDeepLink { uriPattern = "globuscrm://screen/dashboard" }),
             ) {
                 val vm: DashboardViewModel = hiltViewModel()
+                val context = androidx.compose.ui.platform.LocalContext.current
                 val state by vm.uiState.collectAsStateWithLifecycle()
                 LaunchedEffect(Unit) {
                     vm.navigationEvent.collect { event ->
@@ -292,6 +293,7 @@ fun WellnessNavGraph(
                             DashboardNavEvent.ToLogin -> navController.navigate(Screen.Login.route) {
                                 popUpTo(0) { inclusive = true }
                             }
+                            is DashboardNavEvent.OpenStore -> openPlayStore(context, event.packageId, event.webUrl)
                         }
                     }
                 }
@@ -676,5 +678,20 @@ fun WellnessNavGraph(
                 LoyaltyScreen(state = state, onEvent = vm::onEvent)
             }
         }
+    }
+}
+
+/**
+ * Opens [packageId] in the Google Play app. The package is pinned because on some OEM phones
+ * (e.g. vivo) a bare `market://` link opens the vendor's own store, which may not list the app.
+ * Falls back to the web listing if Google Play is not installed.
+ */
+private fun openPlayStore(context: android.content.Context, packageId: String, webUrl: String) {
+    fun view(uri: String) = Intent(Intent.ACTION_VIEW, android.net.Uri.parse(uri))
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    try {
+        context.startActivity(view("market://details?id=$packageId").setPackage("com.android.vending"))
+    } catch (_: android.content.ActivityNotFoundException) {
+        runCatching { context.startActivity(view(webUrl)) }
     }
 }

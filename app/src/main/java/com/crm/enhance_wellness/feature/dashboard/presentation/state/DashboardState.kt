@@ -24,5 +24,6 @@ sealed class DashboardUiEvent {
     object NavigateToPrescriptionRequests : DashboardUiEvent()
     object NavigateToConsentForms : DashboardUiEvent()
     object NavigateToWaitlist : DashboardUiEvent()
+    object OpenCalorieTrackerApp : DashboardUiEvent()
     object Logout : DashboardUiEvent()
 }

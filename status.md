@@ -1,6 +1,6 @@
 # WellnessCRM Patient App — Implementation Status
 
-Last updated: 2026-08-31 (session 21 — renewal-status fixes, Prescription Requests entry point, new Catalog > Packages tab)
+Last updated: 2026-12-03 (session 22 — single-tenant login)
 Current phase: Feature-complete (23 routes). One functional gap: no working push channel.
 
 ## Session 21c — Catalog > Packages tab, read-only (2026-08-31)
@@ -370,6 +370,7 @@ once a prescription without an open request is available — ideally also checki
 backend's actual success-response body looks like (currently unread; only `isSuccessful` is
 checked).
 
+✅ RESOLVED 2026-12-03 — fixed by commit 30a773c; full suite is 250 tests, 0 failures. (Original note follows.)
 🔴 4 pre-existing, unrelated unit tests now fail (`BackendImageUrlResolverTest`,
 `CatalogMappersTest`, `GiftCardMapperTest`) — they hardcode `globuscrm.globussoft.com` as the
 expected resolved image host, which no longer matches after the debug `BASE_URL` was pointed at
@@ -1056,7 +1057,7 @@ Backend needs no change — `/api/attendance/*` already exists (clock-in, clock-
 ### Step 2 — Multi-tenant login
 ✅ `loginTenantId` on `LoginRequestDto`; `409 TENANT_SELECTION_REQUIRED` parsed into `TenantSelectionRequiredException`
 ✅ `LoginUseCase` now returns `Result<LoginOutcome>` (`SignedIn` | `TenantSelectionRequired`); login screen shows an organisation picker and retries
-⬜ Not exercised live: neither test account is in more than one tenant (unit-tested only)
+⬜ SUPERSEDED 2026-12-03: multi-tenant login removed (app is single-tenant) — see Step 8
 
 ### Step 3 — Attendance data + domain (`feature/staff`)
 ✅ DTOs, mappers, `AttendanceRepositoryImpl`, six `/api/attendance/*` calls in `WellnessApiService`
@@ -1068,7 +1069,7 @@ Backend needs no change — `/api/attendance/*` already exists (clock-in, clock-
 ✅ `FusedLocationProvider` (`play-services-location` 21.3.0), `ACCESS_FINE/COARSE_LOCATION`
 ✅ Location asked only when `/context` says geofencing is on; denied state shows banner + Open settings
 ✅ Verified on device: clock-in 201, clock-out 200, status/times/worked-duration update, snackbar
-⬜ Geofence rejection (`OUTSIDE_RADIUS` etc.) and the permission prompt not exercised live: the test account has no clinic assigned (`geofence.enabled=false`); unit-tested only
+⬜ NEEDS ACCOUNT (staff with a clinic + geofence on): geofence rejection (`OUTSIDE_RADIUS` etc.) and the permission prompt not exercised live: the test account has no clinic assigned (`geofence.enabled=false`); unit-tested only
 
 ### Step 5 — History + regularization
 ✅ History tab (7 days / 30 days / this month) verified live
@@ -1089,4 +1090,19 @@ Backend needs no change — `/api/attendance/*` already exists (clock-in, clock-
 ✅ Role read from the JWT `role` claim; tabs appear by role
 ✅ Performance: connect timeout 30s -> 5s (one Cloudflare address is unreachable from this network); history + context requested in parallel
 ✅ Verified on device (plain staff account): Today, History, Edit prefill. 252 unit tests passing
-⬜ Not exercised live: Team and Approvals tabs and CSV share (the test account is plain staff; unit-tested only); approving or rejecting a request would change live data
+⬜ NEEDS ACCOUNT (MANAGER / ADMIN): Team and Approvals tabs and CSV share (the test account is plain staff; unit-tested only); approving or rejecting a request would change live data
+
+### Step 8 — Single-tenant login (2026-12-03)
+✅ Removed the organisation picker: `TenantOption`, `TenantSelectionRequiredException`, `LoginOutcome`, `loginTenantId`, picker dialog and `LoginUiState.tenantOptions`
+✅ `LoginUseCase` returns `Result<Patient>` again; the response's `tenant` block still drives branding
+✅ `testDebugUnitTest` + `assembleDebug` pass — 250 tests, 0 failures
+⬜ Not run on a device after this change (login for a patient and a staff account)
+
+### Step 9 — Calorie Tracker promo banner on the patient dashboard (2026-12-04)
+✅ `PartnerAppBanner` at the bottom of `DashboardScreen`; tap → `DashboardUiEvent.OpenCalorieTrackerApp` → `DashboardNavEvent.OpenStore` → `openPlayStore()` in NavGraph (pinned to `com.android.vending`, web-URL fallback). A bare `market://` link opened vivo's own store ("unpublished") on the test phone.
+✅ Verified on device (patient account): banner renders, tap opens the Google Play listing for `com.calorietrackerbuddy`
+✅ Real artwork (1024×500 PNG, includes logo + tagline) at `res/drawable/banner_calorie_tracker.png`; placeholder gradient removed. Verified on device. 250 unit tests pass.
+
+### Step 10 — Status/navigation bar follows the in-app theme (2026-12-04)
+✅ `MainActivity` re-applies `enableEdgeToEdge(SystemBarStyle.auto(..., detectDarkMode = { isDarkTheme }))` in a `DisposableEffect(isDarkTheme)`. Cause: the default style follows the *system* dark mode, but the app has its own toggle, so icons lost contrast whenever the two disagreed.
+✅ Verified on device with the phone in system-light: app light → dark status icons; app dark → white icons. 250 unit tests pass.

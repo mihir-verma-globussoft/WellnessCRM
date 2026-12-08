@@ -3,7 +3,6 @@ package com.crm.enhance_wellness.feature.auth.presentation.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.crm.enhance_wellness.core.util.Result
-import com.crm.enhance_wellness.feature.auth.domain.model.LoginOutcome
 import com.crm.enhance_wellness.feature.auth.domain.model.UserSegment
 import com.crm.enhance_wellness.feature.auth.domain.usecase.CheckSmsAvailabilityUseCase
 import com.crm.enhance_wellness.feature.auth.domain.usecase.LoginUseCase
@@ -52,17 +51,12 @@ class LoginViewModel @Inject constructor(
             is LoginUiEvent.PasswordChanged -> _uiState.update { it.copy(password = event.password, error = null) }
             LoginUiEvent.TogglePasswordVisibility -> _uiState.update { it.copy(isPasswordVisible = !it.isPasswordVisible) }
             LoginUiEvent.Submit -> submitLogin()
-            is LoginUiEvent.TenantSelected -> {
-                _uiState.update { it.copy(tenantOptions = emptyList()) }
-                submitLogin(event.tenantId)
-            }
-            LoginUiEvent.DismissTenantPicker -> _uiState.update { it.copy(tenantOptions = emptyList()) }
             LoginUiEvent.NavigateToRegister -> viewModelScope.launch { _navEvent.send(LoginNavEvent.NavigateToRegister) }
             LoginUiEvent.DismissSmsBanner -> _uiState.update { it.copy(smsBannerDismissed = true) }
         }
     }
 
-    private fun submitLogin(tenantId: Int? = null) {
+    private fun submitLogin() {
         val state = _uiState.value
         if (state.email.isBlank()) {
             _uiState.update { it.copy(error = "Email is required") }
@@ -74,17 +68,13 @@ class LoginViewModel @Inject constructor(
         }
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, error = null) }
-            when (val result = loginUseCase(state.email.trim(), state.password, tenantId)) {
-                is Result.Success -> when (val outcome = result.data) {
-                    is LoginOutcome.SignedIn -> _navEvent.send(
-                        when (outcome.patient.segment) {
-                            UserSegment.PATIENT -> LoginNavEvent.NavigateToDashboard
-                            UserSegment.STAFF -> LoginNavEvent.NavigateToStaffHome
-                        }
-                    )
-                    is LoginOutcome.TenantSelectionRequired ->
-                        _uiState.update { it.copy(isLoading = false, tenantOptions = outcome.tenants) }
-                }
+            when (val result = loginUseCase(state.email.trim(), state.password)) {
+                is Result.Success -> _navEvent.send(
+                    when (result.data.segment) {
+                        UserSegment.PATIENT -> LoginNavEvent.NavigateToDashboard
+                        UserSegment.STAFF -> LoginNavEvent.NavigateToStaffHome
+                    }
+                )
                 is Result.Error -> _uiState.update { it.copy(isLoading = false, error = result.message) }
                 Result.Loading -> Unit
             }

@@ -32,6 +32,8 @@ sealed class DashboardNavEvent {
     object ToConsentForms : DashboardNavEvent()
     object ToWaitlist : DashboardNavEvent()
     object ToLogin : DashboardNavEvent()
+    /** Open another app's Play Store listing; the NavGraph owns the Intent. */
+    data class OpenStore(val packageId: String, val webUrl: String) : DashboardNavEvent()
 }
 
 @HiltViewModel
@@ -67,6 +69,9 @@ class DashboardViewModel @Inject constructor(
             DashboardUiEvent.NavigateToPrescriptionRequests -> emit(DashboardNavEvent.ToPrescriptionRequests)
             DashboardUiEvent.NavigateToConsentForms -> emit(DashboardNavEvent.ToConsentForms)
             DashboardUiEvent.NavigateToWaitlist -> emit(DashboardNavEvent.ToWaitlist)
+            DashboardUiEvent.OpenCalorieTrackerApp -> emit(
+                DashboardNavEvent.OpenStore(CALORIE_TRACKER_PACKAGE, CALORIE_TRACKER_URL)
+            )
             DashboardUiEvent.Logout -> logout()
         }
     }
@@ -97,5 +102,11 @@ class DashboardViewModel @Inject constructor(
 
     private fun emit(event: DashboardNavEvent) {
         viewModelScope.launch { _navigationEvent.send(event) }
+    }
+
+    private companion object {
+        const val CALORIE_TRACKER_PACKAGE = "com.calorietrackerbuddy"
+        const val CALORIE_TRACKER_URL =
+            "https://play.google.com/store/apps/details?id=$CALORIE_TRACKER_PACKAGE&hl=en_IN"
     }
 }
